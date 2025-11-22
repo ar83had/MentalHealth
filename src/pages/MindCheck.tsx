@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
 
 const questions = [
   "I often feel stressed or overwhelmed by my daily responsibilities.",
@@ -79,24 +80,28 @@ const MindCheck = () => {
     if (score >= 0 && score <= 15) {
       return {
         title: "Minimal Mental Health Concerns",
+        emoji: "😊",
         description: "You appear to be managing well emotionally and mentally. Continue practicing self-care and maintaining healthy habits.",
         color: "text-emerald-600"
       };
     } else if (score >= 16 && score <= 30) {
       return {
         title: "Mild Mental Health Concerns",
+        emoji: "😐",
         description: "You may be experiencing some stress or emotional difficulties. Consider talking to someone you trust or exploring relaxation techniques.",
         color: "text-yellow-600"
       };
     } else if (score >= 31 && score <= 45) {
       return {
         title: "Moderate Mental Health Concerns",
+        emoji: "😟",
         description: "Your responses suggest you may benefit from professional support. Consider reaching out to a counselor or therapist.",
         color: "text-orange-600"
       };
     } else {
       return {
         title: "Significant Mental Health Concerns",
+        emoji: "😢",
         description: "Your responses indicate you may be experiencing significant mental health challenges. Please seek professional help from a mental health provider as soon as possible.",
         color: "text-red-600"
       };
@@ -107,6 +112,22 @@ const MindCheck = () => {
     setCurrentQuestion(0);
     setAnswers([]);
     setShowResults(false);
+  };
+
+  const getChartData = () => {
+    const counts = { Always: 0, Often: 0, Sometimes: 0, Never: 0 };
+    answers.forEach(answer => {
+      if (answer in counts) {
+        counts[answer as keyof typeof counts]++;
+      }
+    });
+    
+    return [
+      { name: "Always", count: counts.Always, color: "hsl(var(--destructive))" },
+      { name: "Often", count: counts.Often, color: "hsl(var(--chart-4))" },
+      { name: "Sometimes", count: counts.Sometimes, color: "hsl(var(--chart-2))" },
+      { name: "Never", count: counts.Never, color: "hsl(var(--primary))" },
+    ];
   };
 
   if (!user) {
@@ -178,7 +199,42 @@ const MindCheck = () => {
                 <CardTitle className="text-3xl text-center">Quiz Complete!</CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
+                {/* Response Distribution Chart */}
+                <div className="p-6 rounded-lg bg-muted/50 space-y-4">
+                  <h3 className="text-xl font-bold text-foreground">
+                    Your Response Distribution
+                  </h3>
+                  <ResponsiveContainer width="100%" height={250}>
+                    <BarChart data={getChartData()}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                      <XAxis 
+                        dataKey="name" 
+                        stroke="hsl(var(--foreground))"
+                        tick={{ fill: "hsl(var(--foreground))" }}
+                      />
+                      <YAxis 
+                        stroke="hsl(var(--foreground))"
+                        tick={{ fill: "hsl(var(--foreground))" }}
+                      />
+                      <Tooltip 
+                        contentStyle={{ 
+                          backgroundColor: "hsl(var(--popover))",
+                          border: "1px solid hsl(var(--border))",
+                          borderRadius: "0.5rem",
+                          color: "hsl(var(--foreground))"
+                        }}
+                      />
+                      <Bar dataKey="count" radius={[8, 8, 0, 0]}>
+                        {getChartData().map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+
                 <div className="text-center space-y-4">
+                  <p className="text-6xl">{result.emoji}</p>
                   <p className="text-5xl font-bold text-primary">{score}</p>
                   <p className="text-lg text-muted-foreground">out of 60 points</p>
                 </div>
@@ -197,20 +253,34 @@ const MindCheck = () => {
                     * This assessment is not a diagnostic tool. If you're concerned about your mental health, please consult with a qualified healthcare professional.
                   </p>
                   
-                  <div className="flex gap-4">
-                    <Button
-                      onClick={resetQuiz}
-                      className="flex-1 bg-gradient-primary hover:shadow-glow transition-all duration-300"
-                    >
-                      Take Quiz Again
-                    </Button>
-                    <Button
-                      onClick={() => navigate("/dashboard")}
-                      variant="outline"
-                      className="flex-1 border-2 hover:border-primary hover:text-primary transition-all duration-300"
-                    >
-                      Back to Dashboard
-                    </Button>
+                  <div className="flex flex-col gap-3">
+                    <div className="flex gap-4">
+                      <Button
+                        onClick={resetQuiz}
+                        variant="outline"
+                        className="flex-1 border-2 hover:border-primary hover:text-primary transition-all duration-300"
+                      >
+                        Take Quiz Again
+                      </Button>
+                      <Button
+                        onClick={() => navigate("/dashboard")}
+                        variant="outline"
+                        className="flex-1 border-2 hover:border-primary hover:text-primary transition-all duration-300"
+                      >
+                        Back to Dashboard
+                      </Button>
+                    </div>
+                    
+                    {score > 10 && (
+                      <Button
+                        onClick={() => {
+                          window.open("https://youthmentalwellnessai.streamlit.app/", "_blank", "noopener,noreferrer");
+                        }}
+                        className="w-full bg-gradient-to-br from-teal-500 to-cyan-600 hover:from-teal-600 hover:to-cyan-700 text-white transition-all duration-300"
+                      >
+                        Talk to MindMate AI 🤖
+                      </Button>
+                    )}
                   </div>
                 </div>
               </CardContent>
